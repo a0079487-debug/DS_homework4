@@ -124,20 +124,18 @@ private:
 
         } else if (node->hp < low) {
 
-            // BST右邊一定比左邊大，搜尋右子樹
             rangeSearch(node->right, low, high, result, visited);
 
         } else {
 
-            // 先搜尋右邊 讓結果按照 HP 由大到小排列
+            // 先搜尋右邊 確保結果按照 HP 由大到小排列
             rangeSearch(node->right, low, high, result, visited);
 
-            // IDs were inserted in original file order.
+            // 讀取目前節點中的所有 ID
             for (size_t i = 0; i < node->ids.size(); i++) {
                 result.push_back(node->ids[i]);
             }
 
-            // Then search left.
             rangeSearch(node->left, low, high, result, visited);
         }
     }
@@ -152,16 +150,17 @@ public:
         clear(root);
     }
 
-    // Prevent accidental shallow copying.
+    // 避免 BST 被直接複製
     BST(const BST&) = delete;
     BST& operator=(const BST&) = delete;
 
+    // Overloading
     void insert(int hp, int id) {
-        insert(root, hp, id);
+        insert(root, hp, id);  // private
     }
 
     int height() const {
-        return getHeight(root);
+        return getHeight(root);  // private
     }
 
     void searchRange(
@@ -171,13 +170,12 @@ public:
         int& visited
     ) const {
 
-        result.clear();
+        result.clear();  // 清除搜尋結果 ID
         visited = 0;
-
         rangeSearch(root, low, high, result, visited);
     }
 
-    void reset() {
+    void reset() {  // 清除整個 BST
         clear(root);
         root = nullptr;
     }
