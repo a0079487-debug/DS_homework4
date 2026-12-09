@@ -32,17 +32,17 @@ struct Pokemon {
 };
 
 // ==========================================
-// 2. Binary Search Tree Class
+// 2. Binary Search Tree
 // ==========================================
 
 class BST {
 
 private:
 
-    // A node only stores HP, Pokemon IDs and pointers.
+    // 節點只能儲存生命值和編號
     struct Node {
         int hp;
-        vector<int> ids;
+        vector<int> ids;  // 儲存相同 HP 的寶可夢編號
         Node* left;
         Node* right;
 
@@ -56,29 +56,28 @@ private:
 
     Node* root;
 
-    // Insert a Pokemon into BST.
+    // 寶可夢資料依照 HP 大小，放進正確的位置
     void insert(Node*& node, int hp, int id) {
 
+        // 目前走到的位置是空的，就建立新節點
         if (node == nullptr) {
             node = new Node(hp, id);
             return;
         }
 
         if (hp < node->hp) {
-            insert(node->left, hp, id);
-        }
-        else if (hp > node->hp) {
-            insert(node->right, hp, id);
-        }
-        else {
-            // Same HP: store ID in the same node.
-            node->ids.push_back(id);
+            insert(node->left, hp, id);   // 改成檢查左邊的節點
+        } else if (hp > node->hp) {
+            insert(node->right, hp, id);  // 檢查右邊的節點
+        } else {
+            node->ids.push_back(id);  // Same HP: store ID in the same node.
         }
     }
 
-    // Calculate tree height.
+    // 計算二元搜尋樹的高度
     int getHeight(Node* node) const {
 
+        // Base case
         if (node == nullptr) {
             return 0;
         }
@@ -86,10 +85,10 @@ private:
         int leftHeight = getHeight(node->left);
         int rightHeight = getHeight(node->right);
 
-        return 1 + max(leftHeight, rightHeight);
+        return 1 + max(leftHeight, rightHeight);  // H = 1 + max(H_L, H_R)
     }
 
-    // Delete all nodes.
+    // 釋放動態配置的記憶體 (Postorder Traversal)
     void clear(Node* node) {
 
         if (node == nullptr) {
