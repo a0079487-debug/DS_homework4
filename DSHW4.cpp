@@ -189,6 +189,80 @@ public:
 // 3. Read Pokemon File
 // ==========================================
 
+// 將字串轉成整數
+bool toInteger(const string& text, int& value) {
+
+    if (text.empty()) {
+        return false;
+    }
+
+    try {
+        size_t pos = 0;  // 實際讀取的字元數量
+        int number = stoi(text, &pos);  // 字串轉整數
+
+        // 必須確認整個字串都是整數
+        if (pos != text.size()) {
+            return false;
+        }
+
+        value = number;
+        return true;
+    }
+    catch (...) {
+        return false;
+    }
+}
+
+
+// 解析一筆 Pokemon 資料
+bool parsePokemon(const string& line, Pokemon& p) {
+
+    stringstream ss(line);
+    vector<string> fields;
+    string field;
+
+    // Pokemon 檔案使用 Tab 分隔欄位
+    while (getline(ss, field, '\t')) {
+        fields.push_back(field);
+    }
+
+    // 欄位數量必須是 13 個
+    if (fields.size() != 13) {
+        return false;
+    }
+
+    // 移除最後一個欄位可能帶有的換行符號
+    if (!fields[12].empty() && fields[12].back() == '\r') {
+        fields[12].pop_back();
+    }
+
+    Pokemon temp;
+
+    // 檢查所有數字欄位
+    if (!toInteger(fields[0], temp.id) ||
+        !toInteger(fields[4], temp.total) ||
+        !toInteger(fields[5], temp.hp) ||
+        !toInteger(fields[6], temp.attack) ||
+        !toInteger(fields[7], temp.defense) ||
+        !toInteger(fields[8], temp.spAttack) ||
+        !toInteger(fields[9], temp.spDefense) ||
+        !toInteger(fields[10], temp.speed) ||
+        !toInteger(fields[11], temp.generation)) {
+        return false;
+    }
+
+    // 文字欄位直接存入，Type 2 可以是空字串
+    temp.name = fields[1];
+    temp.type1 = fields[2];
+    temp.type2 = fields[3];
+    temp.legendary = fields[12];
+
+    p = temp;
+    return true;
+}
+
+
+// 讀取 Pokemon 資料檔
 bool readFile(
     const string& filename,
     vector<Pokemon>& pokemonList
@@ -204,71 +278,42 @@ bool readFile(
     pokemonList.clear();
 
     string line;
-
-    // Skip the first line (column names).
-    getline(file, line);
+    int lineNumber = 0;
+    bool headerFound = false;
 
     while (getline(file, line)) {
 
+        lineNumber++;
+
+        // 跳過第一行欄位名稱
+        if (!headerFound) {
+            headerFound = true;
+            continue;
+        }
+
+        // 跳過空白行
         if (line.empty()) {
             continue;
         }
 
-        stringstream ss(line);
-        vector<string> fields;
+        Pokemon pokemon;
 
-        string field;
-
-        while (getline(ss, field, '\t')) {
-            fields.push_back(field);
+        // 單筆資料解析成功才放進 vector
+        if (parsePokemon(line, pokemon)) {
+            pokemonList.push_back(pokemon);
         }
-
-        // Handle a possible missing final field.
-        while (fields.size() < 13) {
-            fields.push_back("");
-        }
-
-        if (fields.size() < 13) {
-            continue;
-        }
-
-        try {
-
-            Pokemon p;
-
-            p.id = stoi(fields[0]);
-            p.name = fields[1];
-            p.type1 = fields[2];
-            p.type2 = fields[3];
-            p.total = stoi(fields[4]);
-            p.hp = stoi(fields[5]);
-            p.attack = stoi(fields[6]);
-            p.defense = stoi(fields[7]);
-            p.spAttack = stoi(fields[8]);
-            p.spDefense = stoi(fields[9]);
-            p.speed = stoi(fields[10]);
-            p.generation = stoi(fields[11]);
-            p.legendary = fields[12];
-
-            // Remove possible carriage return.
-            if (!p.legendary.empty() &&
-                p.legendary.back() == '\r') {
-                p.legendary.pop_back();
-            }
-
-            pokemonList.push_back(p);
-
-        }
-        catch (...) {
-
-            cout << "Invalid data format in file.\n";
-            pokemonList.clear();
-            file.close();
-            return false;
+        else {
+            cout << "Warning: invalid data at line "
+                 << lineNumber << ", skipped.\n";
         }
     }
 
     file.close();
+
+    if (!headerFound) {
+        cout << "File is empty.\n";
+        return false;
+    }
 
     return !pokemonList.empty();
 }
@@ -499,46 +544,62 @@ int main() {
         // Task 1.
         else if (choice == 1) {
 
-            int fileNumber;
+            while (true) {
 
-            cout << "\nInput a file number [0: quit]: ";
+                int fileNumber;
 
-            if (!(cin >> fileNumber)) {
+                cout << "\nInput a file number [0: quit]: ";
 
-                cout << "Invalid file number.\n";
+                if (!(cin >> fileNumber)) {
 
-                cin.clear();
-                cin.ignore(
-                    numeric_limits<streamsize>::max(),
-                    '\n'
-                );
+                    cout << "Invalid file number.\n";
 
-                continue;
-            }
+                    cin.clear();
+                    cin.ignore(
+                        numeric_limits<streamsize>::max(),
+                        '\n'
+                    );
 
-            if (fileNumber == 0) {
-                continue;
-            }
+                    continue;
+                }
 
-            if (fileNumber < 0) {
-                cout << "Invalid file number.\n";
-                continue;
-            }
+                // Enter 0 to return to the main menu.
+                if (fileNumber == 0) {
+                    break;
+                }
 
-            string filename =
-                "input" + to_string(fileNumber) + ".txt";
+                if (fileNumber < 0) {
+                    cout << "Invalid file number.\n";
+                    continue;
+                }
 
-            if (readFile(filename, pokemonList)) {
+                string filename =
+                    "input" + to_string(fileNumber) + ".txt";
 
-                tree.reset();
+                ifstream testFile(filename);
 
-                task1(pokemonList, tree);
+                if (!testFile.is_open()) {
+                    cout << "\n### " << filename
+                         << " does not exist! ###\n";
+                    continue;
+                }
 
-                dataLoaded = true;
-            }
-            else {
+                testFile.close();
 
-                dataLoaded = false;
+                if (readFile(filename, pokemonList)) {
+
+                    tree.reset();
+
+                    task1(pokemonList, tree);
+
+                    dataLoaded = true;
+                    break;
+                }
+                else {
+
+                    dataLoaded = false;
+                    cout << "\n### Invalid or empty data file! ###\n";
+                }
             }
         }
 
