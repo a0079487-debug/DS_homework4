@@ -88,7 +88,8 @@ private:
         return 1 + max(leftHeight, rightHeight);  // H = 1 + max(H_L, H_R)
     }
 
-    // 釋放動態配置的記憶體 (Postorder Traversal)
+    // 釋放動態配置的記憶體
+    // Postorder Traversal 左 → 右 → root
     void clear(Node* node) {
 
         if (node == nullptr) {
@@ -101,12 +102,12 @@ private:
         delete node;
     }
 
-    // Range search in descending HP order.
+    // 跳過不符合範圍的子樹
     void rangeSearch(
         Node* node,
         int low,
         int high,
-        vector<int>& result,
+        vector<int>& result,  // 儲存符合範圍的ID
         int& visited
     ) const {
 
@@ -114,25 +115,21 @@ private:
             return;
         }
 
-        // Count this visited node.
-        visited++;
+        visited++;  // NULL 不會被計算進 visited
 
         if (node->hp > high) {
 
-            // Only the left subtree may contain valid records.
+            // BST左邊一定比右邊小，搜尋左子樹
             rangeSearch(node->left, low, high, result, visited);
 
-        }
-        else if (node->hp < low) {
+        } else if (node->hp < low) {
 
-            // Only the right subtree may contain valid records.
+            // BST右邊一定比左邊大，搜尋右子樹
             rangeSearch(node->right, low, high, result, visited);
 
-        }
-        else {
+        } else {
 
-            // HP is within the range.
-            // Search right first for descending order.
+            // 先搜尋右邊 讓結果按照 HP 由大到小排列
             rangeSearch(node->right, low, high, result, visited);
 
             // IDs were inserted in original file order.
